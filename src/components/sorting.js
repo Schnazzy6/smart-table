@@ -1,7 +1,7 @@
 import { sortMap } from '../lib/sort.js';
 
 export function initSorting(columns) {
-  return (query, _state, action) => {
+  return (query, action) => {
     if (action?.name === 'sort') {
       action.dataset.value = sortMap[action.dataset.value];
       columns.forEach((column) => {

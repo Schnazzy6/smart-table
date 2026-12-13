@@ -8,20 +8,23 @@ import { cloneTemplate } from '../lib/utils.js';
  * @returns {{container: Node, elements: *, render: render}}
  */
 export function initTable(settings, onAction) {
-  const { tableTemplate, rowTemplate, before, after } = settings;
+  const {
+    tableTemplate,
+    rowTemplate,
+    before: beforeTemplates,
+    after: afterTemplates,
+  } = settings;
   const root = cloneTemplate(tableTemplate);
 
-  // @todo: #1.2 —  вывести дополнительные шаблоны до и после таблицы
-  after.forEach((subName) => {
-    root[subName] = cloneTemplate(subName);
-    root.container.append(root[subName].container);
+  afterTemplates.forEach((templateName) => {
+    root[templateName] = cloneTemplate(templateName);
+    root.container.append(root[templateName].container);
   });
-  before.reverse().forEach((subName) => {
-    root[subName] = cloneTemplate(subName);
-    root.container.prepend(root[subName].container);
+  beforeTemplates.reverse().forEach((templateName) => {
+    root[templateName] = cloneTemplate(templateName);
+    root.container.prepend(root[templateName].container);
   });
 
-  // @todo: #1.3 —  обработать события и вызвать onAction()
   root.container.addEventListener('change', () => {
     onAction();
   });
@@ -38,18 +41,18 @@ export function initTable(settings, onAction) {
   root.container.addEventListener('reset', () => {
     setTimeout(onAction);
   });
-  root.container.addEventListener('submit', (e) => {
-    e.preventDefault();
-    onAction(e.submitter);
+  root.container.addEventListener('submit', (event) => {
+    event.preventDefault();
+    onAction(event.submitter);
   });
 
-  const render = (data) => {
-    // @todo: #1.1 — преобразовать данные в массив строк на основе шаблона rowTemplate
-    const nextRows = data.map((item) => {
+  const render = (records) => {
+    const nextRows = records.map((record) => {
       const row = cloneTemplate(rowTemplate);
-      Object.keys(item).forEach((key) => {
-        if (row.elements[key]) {
-          row.elements[key].textContent = item[key];
+      Object.entries(record).forEach(([field, value]) => {
+        const cell = row.elements[field];
+        if (cell) {
+          cell.textContent = value;
         }
       });
       return row.container;

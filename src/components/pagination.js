@@ -32,15 +32,15 @@ export const initPagination = (
     pageCount = Math.ceil(total / limit);
     const visiblePages = getPages(page, pageCount, 5);
     const pageButtons = visiblePages.map((pageNumber) => {
-      const el = pageTemplate.cloneNode(true);
-      return createPage(el, pageNumber, pageNumber === page);
+      const pageButton = pageTemplate.cloneNode(true);
+      return createPage(pageButton, pageNumber, pageNumber === page);
     });
     pages.replaceChildren(...pageButtons);
 
-    const start = (page - 1) * limit;
+    const firstRowIndex = (page - 1) * limit;
     totalRows.textContent = total;
-    fromRow.textContent = total === 0 ? 0 : start + 1;
-    toRow.textContent = Math.min(start + limit, total);
+    fromRow.textContent = total === 0 ? 0 : firstRowIndex + 1;
+    toRow.textContent = Math.min(firstRowIndex + limit, total);
   };
 
   return { applyPagination, updatePagination };

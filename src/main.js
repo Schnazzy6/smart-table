@@ -28,7 +28,7 @@ async function render(action) {
   const state = collectState();
   let query = applySearching({}, state);
   query = applyFiltering(query, state, action);
-  query = applySorting(query, state, action);
+  query = applySorting(query, action);
   query = applyPagination(query, state, action);
 
   try {
@@ -75,14 +75,14 @@ const sampleTable = initTable(
 
 const { applyPagination, updatePagination } = initPagination(
   sampleTable.pagination.elements,
-  (el, page, isCurrent) => {
-    const input = el.querySelector('input');
+  (pageButton, page, isCurrent) => {
+    const input = pageButton.querySelector('input');
     input.value = page;
     input.checked = isCurrent;
-    const label = el.querySelector('span');
+    const label = pageButton.querySelector('span');
     label.textContent = page;
-    el.setAttribute('aria-label', `Goto page ${page}`);
-    return el;
+    pageButton.setAttribute('aria-label', `Goto page ${page}`);
+    return pageButton;
   },
 );
 const { applyFiltering, updateIndexes } = initFiltering(

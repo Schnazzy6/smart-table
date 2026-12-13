@@ -1,5 +1,15 @@
 const dateMask = '****-**-**';
 const datePrefix = /^[\d*]{4}(?:-[\d*]{0,2}|-[\d*]{2}-[\d*]{0,2})?$/;
+const monthDayPattern = /^\d{2}-\d{2}$/;
+
+function formatDateFilter(value) {
+  // API принимает неполную дату в формате YYYY-MM-DD со звёздочками.
+  if (monthDayPattern.test(value)) {
+    return `****-${value}`;
+  }
+
+  return datePrefix.test(value) ? value + dateMask.slice(value.length) : value;
+}
 
 export function initFiltering(elements) {
   const updateIndexes = (filterElements, indexes) => {
@@ -32,11 +42,8 @@ export function initFiltering(elements) {
 
       const value = state[element.name]?.trim();
       if (value) {
-        // API принимает неполную дату в формате YYYY-MM-DD со звёздочками.
         filter[`filter[${element.name}]`] =
-          element.name === 'date' && datePrefix.test(value)
-            ? value + dateMask.slice(value.length)
-            : value;
+          element.name === 'date' ? formatDateFilter(value) : value;
       }
     }
 
