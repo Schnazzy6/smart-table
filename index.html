@@ -8,7 +8,9 @@
 </head>
 <body>
 <main id="app" class="container">
-    <!-- Table content will be inserted here -->
+    <p class="table-error" role="status" hidden>
+        Could not load sales. Check the filters and try again.
+    </p>
 </main>
 
 <!-- Search bar template -->
@@ -116,9 +118,9 @@
         </div>
         <div class="pagination-settings">
             <div class="pagination-status">
-                Showing <span data-name="fromRow">1</span>
-                to <span data-name="toRow">10</span>
-                of <span data-name="totalRows">200</span> entries
+                Showing <span data-name="fromRow">0</span>
+                to <span data-name="toRow">0</span>
+                of <span data-name="totalRows">0</span> entries
             </div>
             <label class="dropdown-select rows-per-page">
                 <select name="rowsPerPage" data-name="rowsPerPage" aria-label="Rows per page">

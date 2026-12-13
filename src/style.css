@@ -76,6 +76,10 @@ main {
     box-shadow: 0 1px 3px var(--color-shadow);
 }
 
+.table-error {
+    padding: var(--size-cell-padding);
+}
+
 /* Icons */
 .icon {
     display: inline-flex;

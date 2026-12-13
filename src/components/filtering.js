@@ -1,31 +1,47 @@
-import { createComparison, defaultRules } from '../lib/compare.js';
+const dateMask = '****-**-**';
+const datePrefix = /^[\d*]{4}(?:-[\d*]{0,2}|-[\d*]{2}-[\d*]{0,2})?$/;
 
-// @todo: #4.3 — настроить компаратор
-const compare = createComparison(defaultRules);
-
-export function initFiltering(elements, indexes) {
-  // @todo: #4.1 — заполнить выпадающие списки опциями
-  Object.keys(indexes).forEach((elementName) => {
-    const select = elements[elementName];
-    const names = Object.values(indexes[elementName]);
-    const options = names.map((name) => {
-      const option = document.createElement('option');
-      option.textContent = name;
-      option.value = name;
-      return option;
+export function initFiltering(elements) {
+  const updateIndexes = (filterElements, indexes) => {
+    Object.entries(indexes).forEach(([elementName, index]) => {
+      const options = Object.values(index).map((name) => {
+        const option = document.createElement('option');
+        option.textContent = name;
+        option.value = name;
+        return option;
+      });
+      filterElements[elementName].append(...options);
     });
-    select.append(...options);
-  });
+  };
 
-  return (data, state, action) => {
-    // @todo: #4.2 — обработать очистку поля
-    if (action && action.name === 'clear') {
+  const applyFiltering = (query, state, action) => {
+    const clearedField = action?.name === 'clear' ? action.dataset.field : '';
+    if (clearedField) {
       const input = action.parentElement.querySelector('input');
       input.value = '';
-      state[action.dataset.field] = '';
     }
 
-    // @todo: #4.5 — отфильтровать данные используя компаратор
-    return data.filter((row) => compare(row, state));
+    const filter = {};
+    for (const element of Object.values(elements)) {
+      if (
+        !['INPUT', 'SELECT'].includes(element.tagName) ||
+        element.name === clearedField
+      ) {
+        continue;
+      }
+
+      const value = state[element.name]?.trim();
+      if (value) {
+        // API принимает неполную дату в формате YYYY-MM-DD со звёздочками.
+        filter[`filter[${element.name}]`] =
+          element.name === 'date' && datePrefix.test(value)
+            ? value + dateMask.slice(value.length)
+            : value;
+      }
+    }
+
+    return { ...query, ...filter };
   };
+
+  return { applyFiltering, updateIndexes };
 }

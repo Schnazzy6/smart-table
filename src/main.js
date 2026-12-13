@@ -1,50 +1,66 @@
 import './fonts/ys-display/fonts.css';
 import './style.css';
 
-import { data as sourceData } from './data/dataset_1.js';
-
 import { initData } from './data.js';
 import { processFormData } from './lib/utils.js';
-
 import { initTable } from './components/table.js';
 import { initPagination } from './components/pagination.js';
-import { initSorting } from './components/sorting.js';
 import { initFiltering } from './components/filtering.js';
 import { initSearching } from './components/searching.js';
-// @todo: подключение
+import { initSorting } from './components/sorting.js';
 
-// Исходные данные используемые в render()
-const { data, ...indexes } = initData(sourceData);
+const api = initData();
+let latestRender = 0;
+let indexesLoaded = false;
 
-/**
- * Сбор и обработка полей из таблицы
- * @returns {Object}
- */
 function collectState() {
   const state = processFormData(new FormData(sampleTable.container));
-  const rowsPerPage = parseInt(state.rowsPerPage);
-  const page = parseInt(state.page ?? 1);
 
   return {
     ...state,
-    rowsPerPage,
-    page,
+    rowsPerPage: Number(state.rowsPerPage),
+    page: Number(state.page ?? 1),
   };
 }
 
-/**
- * Перерисовка состояния таблицы при любых изменениях
- * @param {HTMLButtonElement?} action
- */
-function render(action) {
-  let state = collectState(); // состояние полей из таблицы
-  let result = [...data]; // копируем для последующего изменения
-  // @todo: использование
-  result = applySearching(result, state, action);
-  result = applyFiltering(result, state, action);
-  result = applySorting(result, state, action);
-  result = applyPagination(result, state, action);
-  sampleTable.render(result);
+async function render(action) {
+  const renderId = ++latestRender;
+  const state = collectState();
+  let query = applySearching({}, state);
+  query = applyFiltering(query, state, action);
+  query = applySorting(query, state, action);
+  query = applyPagination(query, state, action);
+
+  try {
+    if (!indexesLoaded) {
+      await init();
+      if (renderId !== latestRender) {
+        return;
+      }
+    }
+
+    let { total, items } = await api.getRecords(query);
+
+    while (renderId === latestRender && total > 0) {
+      const lastPage = Math.ceil(total / query.limit);
+      if (query.page <= lastPage) {
+        break;
+      }
+
+      query = { ...query, page: lastPage };
+      ({ total, items } = await api.getRecords(query));
+    }
+
+    if (renderId === latestRender) {
+      updatePagination(total, query);
+      sampleTable.render(items);
+      requestError.hidden = true;
+    }
+  } catch {
+    if (renderId === latestRender) {
+      requestError.hidden = false;
+    }
+  }
 }
 
 const sampleTable = initTable(
@@ -57,16 +73,7 @@ const sampleTable = initTable(
   render,
 );
 
-// @todo: инициализация
-const applySearching = initSearching('search');
-const applyFiltering = initFiltering(sampleTable.filter.elements, {
-  searchBySeller: indexes.sellers,
-});
-const applySorting = initSorting([
-  sampleTable.header.elements.sortByDate,
-  sampleTable.header.elements.sortByTotal,
-]);
-const applyPagination = initPagination(
+const { applyPagination, updatePagination } = initPagination(
   sampleTable.pagination.elements,
   (el, page, isCurrent) => {
     const input = el.querySelector('input');
@@ -74,11 +81,29 @@ const applyPagination = initPagination(
     input.checked = isCurrent;
     const label = el.querySelector('span');
     label.textContent = page;
+    el.setAttribute('aria-label', `Goto page ${page}`);
     return el;
   },
 );
+const { applyFiltering, updateIndexes } = initFiltering(
+  sampleTable.filter.elements,
+);
+const applySearching = initSearching('search');
+const applySorting = initSorting([
+  sampleTable.header.elements.sortByDate,
+  sampleTable.header.elements.sortByTotal,
+]);
 
 const appRoot = document.querySelector('#app');
+const requestError = appRoot.querySelector('.table-error');
 appRoot.appendChild(sampleTable.container);
+
+async function init() {
+  const { sellers } = await api.getIndexes();
+  if (!indexesLoaded) {
+    updateIndexes(sampleTable.filter.elements, { searchBySeller: sellers });
+    indexesLoaded = true;
+  }
+}
 
 render();

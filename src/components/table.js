@@ -25,6 +25,16 @@ export function initTable(settings, onAction) {
   root.container.addEventListener('change', () => {
     onAction();
   });
+  root.container.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Enter' &&
+      !event.isComposing &&
+      event.target.matches('input[type="text"]')
+    ) {
+      event.preventDefault();
+      onAction();
+    }
+  });
   root.container.addEventListener('reset', () => {
     setTimeout(onAction);
   });
@@ -37,7 +47,6 @@ export function initTable(settings, onAction) {
     // @todo: #1.1 — преобразовать данные в массив строк на основе шаблона rowTemplate
     const nextRows = data.map((item) => {
       const row = cloneTemplate(rowTemplate);
-      const key = 'seller';
       Object.keys(item).forEach((key) => {
         if (row.elements[key]) {
           row.elements[key].textContent = item[key];
